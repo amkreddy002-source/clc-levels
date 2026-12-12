@@ -55,11 +55,42 @@ def fetch_text(url):
 def fetch_zerogex_es():
     """Published ES dealer-positioning levels from ZeroGEX (free, ~15m delayed).
 
-    The page's meta description carries the headline levels, e.g.:
-    "ES net GEX -$11.58B - gamma flip 7762 - call wall 7764 - put wall 7728"
+    The page embeds structured levels, e.g. (escaped in the RSC payload):
+    "gammaFlip":null,"callWall":7264.5,"putWall":7062.75,...,"netGexAtSpot":-4.1e10
+    flip is null when no zero-gamma crossing sits near spot. Older formats
+    (meta description / share text) are kept as fallbacks.
     Returns dict with call_wall / put_wall / flip / net_gex_b, or None.
     """
     html = fetch_text("https://zerogex.io/es-gamma-levels")
+    m = re.search(
+        r'gammaFlip\\?":(null|[\d.]+),\\?"callWall\\?":([\d.]+),'
+        r'\\?"putWall\\?":([\d.]+)(?:,\\?"maxPain\\?":[\d.]+)?'
+        r'(?:,\\?"netGexAtSpot\\?":(-?[\d.eE+-]+))?',
+        html)
+    if m:
+        net_b = float(m.group(4)) / 1e9 if m.group(4) else None
+        if net_b is None:
+            nm = re.search(r'netGexAtSpot\\?":(-?[\d.eE+-]+)', html)
+            net_b = float(nm.group(1)) / 1e9 if nm else 0.0
+        return {
+            "net_gex_b": net_b,
+            "flip": None if m.group(1) == "null" else float(m.group(1)),
+            "call_wall": float(m.group(2)),
+            "put_wall": float(m.group(3)),
+        }
+    m = re.search(
+        r"Call Wall ([\d,]+) \| Put Wall ([\d,]+) \| Gamma Flip "
+        r"([\d,]+|\u2014|-) \| Net GEX (-?\$[\d.]+B)",
+        html)
+    if m:
+        def num(x):
+            return float(x.replace(",", ""))
+        return {
+            "net_gex_b": float(m.group(4).replace("$", "").rstrip("B")),
+            "flip": num(m.group(3)) if m.group(3)[0].isdigit() else None,
+            "call_wall": num(m.group(1)),
+            "put_wall": num(m.group(2)),
+        }
     m = re.search(
         r"ES net GEX\s+([^\s]+B)\s+.+?gamma flip\s+([\d,]+)\s+.+?"
         r"call wall\s+([\d,]+)\s+.+?put wall\s+([\d,]+)",
@@ -114,24 +145,43 @@ def main():
     except Exception as e:
         print(f"Yahoo ES fetch failed: {e}", file=sys.stderr)
 
-    # --- SPX chain from CBOE (free, keyless, ~15m delayed) ---
+    # --- Primary source first: ZeroGEX published ES levels ---
+    zg = None
+    try:
+        zg = fetch_zerogex_es()
+    except Exception as e:
+        print(f"ZeroGEX fetch failed: {e}", file=sys.stderr)
+
+    # --- SPX chain from CBOE: cross-check / fallback only. A CBOE failure
+    # (e.g. its bot wall returning 403 since Nov 2026) must not block the
+    # ZeroGEX primary levels. ---
+    calc_cw = calc_pw = calc_flip = None
+    calc_net = None
     try:
         raw = fetch_json("https://cdn.cboe.com/api/global/delayed_quotes/options/_SPX.json")
     except Exception as e:
-        print(f"CBOE chain fetch failed: {e} - keeping previous levels.csv", file=sys.stderr)
-        return 0
-    opts = raw["data"]["options"]
+        print(f"CBOE chain fetch failed: {e} - cross-check skipped", file=sys.stderr)
+        raw = None
+    if raw is None:
+        if not zg:
+            print("no ZeroGEX and no CBOE - keeping previous levels.csv", file=sys.stderr)
+            return 0
+        opts = []
+    else:
+        opts = raw["data"]["options"]
     # SPX spot (from the chain itself) is used for strike selection;
     # ES spot (Yahoo) only for the ES/SPX translation ratio and reference row.
-    try:
-        spx_spot = float(raw["data"].get("close"))
-    except Exception:
-        spx_spot = None
-    if spx_spot is None:
-        print("no SPX spot - keeping previous levels.csv", file=sys.stderr)
-        return 0
-    if spot is None:  # Yahoo failed: fall back to SPX close, no translation
-        spot = spx_spot
+    spx_spot = None
+    if raw is not None:
+        try:
+            spx_spot = float(raw["data"].get("close"))
+        except Exception:
+            spx_spot = None
+        if spx_spot is None and not zg:
+            print("no SPX spot - keeping previous levels.csv", file=sys.stderr)
+            return 0
+    if spot is None and spx_spot is not None:
+        spot = spx_spot  # Yahoo failed: fall back to SPX close, no translation
 
     call_gex = defaultdict(float)
     put_gex = defaultdict(float)
@@ -150,42 +200,37 @@ def main():
             put_gex[strike] += g
 
     strikes = sorted(set(call_gex) | set(put_gex))
-    if not strikes:
+    if not strikes and not zg:
         print("no strikes parsed - keeping previous levels.csv", file=sys.stderr)
         return 0
-    norm = spx_spot ** 2 / 1e9  # $B per 1% move
-    net = {k: (call_gex[k] - put_gex[k]) * norm for k in strikes}
+    if strikes and spx_spot and spot:
+        norm = spx_spot ** 2 / 1e9  # $B per 1% move
+        net = {k: (call_gex[k] - put_gex[k]) * norm for k in strikes}
 
-    cw = max([k for k in strikes if k >= spx_spot], key=lambda k: call_gex[k] * norm)
-    pw = max([k for k in strikes if k <= spx_spot], key=lambda k: put_gex[k] * norm)
+        cw = max([k for k in strikes if k >= spx_spot], key=lambda k: call_gex[k] * norm)
+        pw = max([k for k in strikes if k <= spx_spot], key=lambda k: put_gex[k] * norm)
 
-    flip = None
-    for a, b in zip(strikes, strikes[1:]):
-        if net[a] == 0 or net[a] * net[b] < 0:
-            mid = (a + b) / 2
-            if flip is None or abs(mid - spx_spot) < abs(flip - spx_spot):
-                flip = mid
+        flip = None
+        for a, b in zip(strikes, strikes[1:]):
+            if net[a] == 0 or net[a] * net[b] < 0:
+                mid = (a + b) / 2
+                if flip is None or abs(mid - spx_spot) < abs(flip - spx_spot):
+                    flip = mid
 
-    net_total = sum(net.values())
-    regime = "positive-gamma (dampening)" if net_total > 0 else "negative-gamma (amplifying)"
+        net_total = sum(net.values())
+        regime = "positive-gamma (dampening)" if net_total > 0 else "negative-gamma (amplifying)"
 
-    # SPX levels -> ES levels: ES futures trade at a premium/discount to SPX.
-    # Translate via the live ES/SPX ratio so walls land on his ES chart.
-    adj = spot / spx_spot
+        # SPX levels -> ES levels: ES futures trade at a premium/discount to SPX.
+        # Translate via the live ES/SPX ratio so walls land on his ES chart.
+        adj = spot / spx_spot
 
-    def es_level(x):
-        return round(x * adj * 4) / 4  # ES tick = 0.25
+        def es_level(x):
+            return round(x * adj * 4) / 4  # ES tick = 0.25
 
-    calc_cw, calc_pw = es_level(cw), es_level(pw)
-    calc_flip = es_level(flip) if flip else None
+        calc_cw, calc_pw = es_level(cw), es_level(pw)
+        calc_flip = es_level(flip) if flip else None
 
-    # Primary source: ZeroGEX published ES levels (validated method, 2026-10-02).
-    # CBOE calc remains the cross-check and the labelled fallback.
-    zg = None
-    try:
-        zg = fetch_zerogex_es()
-    except Exception as e:
-        print(f"ZeroGEX fetch failed: {e}", file=sys.stderr)
+        calc_net = net_total
 
     if zg:
         source = "ZeroGEX"
@@ -194,12 +239,19 @@ def main():
         regime = ("positive-gamma (dampening)" if zg["net_gex_b"] > 0
                   else "negative-gamma (amplifying)")
         net_total = zg["net_gex_b"]
-        chk = (f"cross-check vs CBOE calc: dCW={cw_v - calc_cw:+.2f} "
-               f"dPW={pw_v - calc_pw:+.2f} "
-               f"dFlip={(flip_v - calc_flip):+.2f}" if calc_flip else "no calc flip")
+        if calc_cw is not None:
+            chk = (f"cross-check vs CBOE calc: dCW={cw_v - calc_cw:+.2f} "
+                   f"dPW={pw_v - calc_pw:+.2f} "
+                   + (f"dFlip={(flip_v - calc_flip):+.2f}"
+                      if calc_flip and flip_v else "no flip to compare"))
+        else:
+            chk = "CBOE cross-check unavailable - ZeroGEX primary used"
     else:
         source = "CBOE calc"
         cw_v, pw_v, flip_v = calc_cw, calc_pw, calc_flip
+        net_total = calc_net
+        regime = ("positive-gamma (dampening)" if net_total > 0
+                  else "negative-gamma (amplifying)")
         chk = "ZeroGEX unavailable - CBOE calc used"
 
     levels = [

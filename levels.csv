@@ -1,13 +1,11 @@
 Automap Command,Symbol,Price Level,Note,Foreground Color,Background Color,Diameter,Text Alignment,Draw Note Price Horizontal Line
-,ES,7229.25,Call Wall 7229.25 (CBOE calc),#FFFFFF,#C62828,1,center,TRUE
-,ES,7437.50,Gamma Flip 7437.50 (CBOE calc),#000000,#FFD740,1,center,TRUE
-,ES,7206.50,ES spot 7206.50,#FFFFFF,#616161,1,center,TRUE
-,ES,7194.25,Put Wall 7194.25 (CBOE calc),#FFFFFF,#2E7D32,1,center,TRUE
-,ES,7434.75,Prior Day High 7434.75,#FFFFFF,#1565C0,1,center,TRUE
-,ES,7305.25,Prior Day Low 7305.25,#FFFFFF,#1565C0,1,center,TRUE
-,MES,7229.25,Call Wall 7229.25 (CBOE calc),#FFFFFF,#C62828,1,center,TRUE
-,MES,7437.50,Gamma Flip 7437.50 (CBOE calc),#000000,#FFD740,1,center,TRUE
-,MES,7206.50,ES spot 7206.50,#FFFFFF,#616161,1,center,TRUE
-,MES,7194.25,Put Wall 7194.25 (CBOE calc),#FFFFFF,#2E7D32,1,center,TRUE
-,MES,7434.75,Prior Day High 7434.75,#FFFFFF,#1565C0,1,center,TRUE
-,MES,7305.25,Prior Day Low 7305.25,#FFFFFF,#1565C0,1,center,TRUE
+,ES,7264.50,Call Wall 7264.50 (ZeroGEX),#FFFFFF,#C62828,1,center,TRUE
+,ES,7068.75,ES spot 7068.75,#FFFFFF,#616161,1,center,TRUE
+,ES,7062.75,Put Wall 7062.75 (ZeroGEX),#FFFFFF,#2E7D32,1,center,TRUE
+,ES,7128.75,Prior Day High 7128.75,#FFFFFF,#1565C0,1,center,TRUE
+,ES,6990.50,Prior Day Low 6990.50,#FFFFFF,#1565C0,1,center,TRUE
+,MES,7264.50,Call Wall 7264.50 (ZeroGEX),#FFFFFF,#C62828,1,center,TRUE
+,MES,7068.75,ES spot 7068.75,#FFFFFF,#616161,1,center,TRUE
+,MES,7062.75,Put Wall 7062.75 (ZeroGEX),#FFFFFF,#2E7D32,1,center,TRUE
+,MES,7128.75,Prior Day High 7128.75,#FFFFFF,#1565C0,1,center,TRUE
+,MES,6990.50,Prior Day Low 6990.50,#FFFFFF,#1565C0,1,center,TRUE
