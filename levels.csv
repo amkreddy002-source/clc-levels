@@ -1,13 +1,13 @@
 Automap Command,Symbol,Price Level,Note,Foreground Color,Background Color,Diameter,Text Alignment,Draw Note Price Horizontal Line
-,ES,7200.75,Call Wall 7200.75 (ZeroGEX),#FFFFFF,#C62828,1,center,TRUE
-,ES,7266.25,Gamma Flip 7266.25 (ZeroGEX),#000000,#FFD740,1,center,TRUE
-,ES,7247.50,ES spot 7247.50,#FFFFFF,#616161,1,center,TRUE
-,ES,7000.75,Put Wall 7000.75 (ZeroGEX),#FFFFFF,#2E7D32,1,center,TRUE
-,ES,6997.75,Prior Day High 6997.75,#FFFFFF,#1565C0,1,center,TRUE
-,ES,6862.25,Prior Day Low 6862.25,#FFFFFF,#1565C0,1,center,TRUE
-,MES,7200.75,Call Wall 7200.75 (ZeroGEX),#FFFFFF,#C62828,1,center,TRUE
-,MES,7266.25,Gamma Flip 7266.25 (ZeroGEX),#000000,#FFD740,1,center,TRUE
-,MES,7247.50,ES spot 7247.50,#FFFFFF,#616161,1,center,TRUE
-,MES,7000.75,Put Wall 7000.75 (ZeroGEX),#FFFFFF,#2E7D32,1,center,TRUE
-,MES,6997.75,Prior Day High 6997.75,#FFFFFF,#1565C0,1,center,TRUE
-,MES,6862.25,Prior Day Low 6862.25,#FFFFFF,#1565C0,1,center,TRUE
+,ES,7386.50,Call Wall 7386.50 (ZeroGEX),#FFFFFF,#C62828,1,center,TRUE
+,ES,7273.50,Gamma Flip 7273.50 (ZeroGEX),#000000,#FFD740,1,center,TRUE
+,ES,7365.50,ES spot 7365.50,#FFFFFF,#616161,1,center,TRUE
+,ES,7059.00,Put Wall 7059.00 (ZeroGEX),#FFFFFF,#2E7D32,1,center,TRUE
+,ES,7211.50,Prior Day High 7211.50,#FFFFFF,#1565C0,1,center,TRUE
+,ES,6968.25,Prior Day Low 6968.25,#FFFFFF,#1565C0,1,center,TRUE
+,MES,7386.50,Call Wall 7386.50 (ZeroGEX),#FFFFFF,#C62828,1,center,TRUE
+,MES,7273.50,Gamma Flip 7273.50 (ZeroGEX),#000000,#FFD740,1,center,TRUE
+,MES,7365.50,ES spot 7365.50,#FFFFFF,#616161,1,center,TRUE
+,MES,7059.00,Put Wall 7059.00 (ZeroGEX),#FFFFFF,#2E7D32,1,center,TRUE
+,MES,7211.50,Prior Day High 7211.50,#FFFFFF,#1565C0,1,center,TRUE
+,MES,6968.25,Prior Day Low 6968.25,#FFFFFF,#1565C0,1,center,TRUE
